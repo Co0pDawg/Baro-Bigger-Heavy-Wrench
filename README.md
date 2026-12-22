@@ -31,6 +31,10 @@ The original was a copy of the item from game version 1.0.7. Rebuilding it on th
 Don't enable it together with the original. It conflicts only with mods that replace the heavy wrench
 (`heavywrench`); the one higher in the mod list wins.
 
+## Not tested yet
+
+This version has passed file checks only. It has not been played in singleplayer or multiplayer yet.
+
 ## Building
 
 The mod is generated from your own game install. Rebuild after every game update, with Python 3.12:
