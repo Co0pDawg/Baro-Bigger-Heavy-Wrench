@@ -1,0 +1,43 @@
+# Bigger Heavy Wrench - H&H Updated
+
+**This is not my original work.** It updates
+[Bigger Heavy Wrench](https://steamcommunity.com/sharedfiles/filedetails/?id=2947379906) by
+[Azra](https://steamcommunity.com/profiles/76561198072645889). All original art and design are theirs;
+removed on request.
+
+A small XML mod for Barotrauma. No LuaCs needed.
+
+## What it does
+
+- **Bigger wrench:** the original mod's larger heavy wrench, with its longer reach (130 instead of 100).
+- **Melee damage scales with quality:** +10% per quality level, up to +30% on a masterwork, the same as the
+  crowbar. It applies to damage against creatures, walls and items. Vanilla gives the heavy wrench no melee
+  bonus for quality.
+- **Repair speed still scales with quality:** +10% per level, as in vanilla.
+
+Everything else matches the current vanilla heavy wrench.
+
+## Changes from the original mod
+
+The original was a copy of the item from game version 1.0.7. Rebuilding it on the current item brings back:
+
+- the `meleeweapon` tag and the "needs 40 mechanical" hint;
+- the game's fix for unskilled users not being stunned by their own swing;
+- pirate and outpost storage containers;
+- the current wall and item damage: 9. The old copy had 15.
+
+## Compatibility
+
+Don't enable it together with the original. It conflicts only with mods that replace the heavy wrench
+(`heavywrench`); the one higher in the mod list wins.
+
+## Building
+
+The mod is generated from your own game install. Rebuild after every game update, with Python 3.12:
+
+```sh
+python -I tools/build.py "<Barotrauma>" --out "<Barotrauma>/LocalMods/Bigger Heavy Wrench - H&H Updated"
+python -I tests/verify.py "<Barotrauma>" --out "<Barotrauma>/LocalMods/Bigger Heavy Wrench - H&H Updated"
+```
+
+See [CREDITS.md](CREDITS.md) for credits and licensing.

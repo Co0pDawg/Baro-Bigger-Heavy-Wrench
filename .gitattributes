@@ -1,0 +1,8 @@
+*.xml text eol=lf
+*.md text eol=lf
+*.png binary
+*.py text eol=lf
+*.toml text eol=lf
+*.json text eol=lf
+*.txt text eol=lf
+*.bbcode text eol=lf
