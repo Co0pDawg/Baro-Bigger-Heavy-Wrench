@@ -118,7 +118,7 @@ Team rules for the generated content package, from the team's Barotrauma mod pla
 
 #### Generation
 - Never hand-edit or hand-copy the generated XML; change `tools/build.py` and regenerate it from the installed game.
-- Copy `heavywrench` from the installed game and apply only the planned changes: the sprite, reach, grip handles and quality stats. Override nothing else.
+- Copy `heavywrench` from the installed game and apply only the planned changes: the sprite, bot attack range, grip handles and quality stats. Override nothing else.
 - Never commit the generated package or any other copy of game XML, textures or sounds; test fixtures are invented XML. The original mod's sprite in `assets/` is the one piece of outside art (credited in `CREDITS.md`, removed on request).
 - Rerun `tools/build.py` and `tests/verify.py` after every game update.
 

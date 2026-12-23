@@ -10,7 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import shutil
+import re
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
@@ -18,8 +18,14 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 SOURCE = "Content/Items/Jobgear/Mechanic/mechanic_talent_items.xml"
 PARENT_SOURCE = "Content/Items/Tools/tools.xml"
+ITEM_FILE = "Items/BiggerHeavyWrench.xml"
 SPRITE = "Sprite/heavywrench_x2.png"
+ASSET = REPO / "assets/heavywrench_x2.png"
+WORKSHOP_CONFIG = REPO / "workshop.json"
+VERSION_RE = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
+WORKSHOP_ID_RE = re.compile(r"(?:[1-9][0-9]*)?")
 SPRITE_CHANGES = {"texture": f"%ModDir%/{SPRITE}", "sourcerect": "0,0,171,32"}
+# `range` only tells bots when to swing; the grip is what moves the wrench outward.
 MELEE_CHANGES = {"range": "130", "handle1": "-25,0", "handle2": "-12.5,0.5"}
 # Extra melee damage per quality level; the crowbar's value.
 STRIKING_POWER = "0.1"
@@ -29,9 +35,17 @@ class BuildError(Exception):
     """The game data does not fit what the build expects."""
 
 
+def parse_xml(path: Path) -> ET.Element:
+    """Return the file's root element, naming the file if it is not valid XML."""
+    try:
+        return ET.parse(path).getroot()
+    except ET.ParseError as err:
+        raise BuildError(f"{path}: {err}") from err
+
+
 def find_item(path: Path, identifier: str) -> ET.Element:
     """Return the one item definition with this identifier."""
-    found = [e for e in ET.parse(path).getroot() if e.get("identifier") == identifier]
+    found = [e for e in parse_xml(path) if e.get("identifier") == identifier]
     if len(found) != 1:
         raise BuildError(f"{path}: found {len(found)} {identifier!r} items, not 1")
     return found[0]
@@ -69,36 +83,69 @@ def make_item(game: Path) -> ET.Element:
     return item
 
 
-def write_xml(root: ET.Element, path: Path) -> None:
-    """Write indented UTF-8 XML."""
+def to_xml(root: ET.Element) -> bytes:
+    """Return the element as indented UTF-8 XML."""
     ET.indent(root)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_bytes(ET.tostring(root, encoding="utf-8", xml_declaration=True) + b"\n")
+    data: bytes = ET.tostring(root, encoding="utf-8", xml_declaration=True)
+    return data + b"\n"
+
+
+def parse_version(text: str, source: Path) -> tuple[int, ...]:
+    """Return a `1.0.0` style version as numbers."""
+    if not VERSION_RE.fullmatch(text):
+        raise BuildError(f"{source}: modversion {text!r} must look like 1.0.0")
+    return tuple(int(part) for part in text.split("."))
+
+
+def load_config(path: Path) -> dict[str, str]:
+    """Read and check workshop.json."""
+    try:
+        data = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as err:
+        raise BuildError(f"{path}: {err}") from err
+    keys = {"name", "modversion", "steamworkshopid"}
+    if not isinstance(data, dict) or set(data) != keys:
+        raise BuildError(f"{path}: must have exactly the keys {sorted(keys)}")
+    if not all(isinstance(value, str) for value in data.values()) or not data["name"]:
+        raise BuildError(f"{path}: every value must be quoted text, with a name")
+    parse_version(data["modversion"], path)
+    if not WORKSHOP_ID_RE.fullmatch(data["steamworkshopid"]):
+        raise BuildError(f"{path}: steamworkshopid must be empty or a Workshop id")
+    return data
 
 
 def check_out(out: Path, config: dict[str, str]) -> None:
-    """Refuse to write over another package or drop a published Workshop id."""
+    """Refuse to overwrite another package or anything published since."""
     filelist = out / "filelist.xml"
     if not filelist.exists():
         if out.exists() and any(out.iterdir()):
             raise BuildError(f"{out} is not empty and is not a content package")
         return
-    root = ET.parse(filelist).getroot()
+    root = parse_xml(filelist)
     if root.get("name") != config["name"]:
         raise BuildError(f"{out} holds another package: {root.get('name')!r}")
     if root.get("steamworkshopid", "") not in ("", config["steamworkshopid"]):
         raise BuildError("copy the published steamworkshopid into workshop.json first")
+    built = parse_version(root.get("modversion", ""), filelist)
+    if built > parse_version(config["modversion"], WORKSHOP_CONFIG):
+        raise BuildError(
+            f"{filelist} has a newer modversion; raise it in workshop.json first"
+        )
 
 
-def build(game: Path, out: Path) -> None:
-    """Write the content package to `out`."""
-    config = json.loads((REPO / "workshop.json").read_text(encoding="utf-8"))
+def build(game: Path, out: Path, config_path: Path = WORKSHOP_CONFIG) -> None:
+    """Write the content package to `out`.
+
+    Everything is read and checked before the first write. The filelist goes first,
+    so a build cut short by a disk error can simply be run again.
+    """
+    config = load_config(config_path)
     check_out(out, config)
     item = make_item(game)
-    vanilla = ET.parse(game / "Content/ContentPackages/Vanilla.xml").getroot()
-    version = vanilla.get("gameversion")
+    vanilla = game / "Content/ContentPackages/Vanilla.xml"
+    version = parse_xml(vanilla).get("gameversion")
     if not version:
-        raise BuildError("Vanilla.xml has no gameversion")
+        raise BuildError(f"{vanilla} has no gameversion")
     package = ET.Element(
         "contentpackage",
         {
@@ -110,14 +157,18 @@ def build(game: Path, out: Path) -> None:
     )
     if config["steamworkshopid"]:
         package.set("steamworkshopid", config["steamworkshopid"])
-    ET.SubElement(package, "Item", {"file": "%ModDir%/Items/BiggerHeavyWrench.xml"})
+    ET.SubElement(package, "Item", {"file": f"%ModDir%/{ITEM_FILE}"})
     ET.SubElement(package, "Other", {"file": f"%ModDir%/{SPRITE}"})
     override = ET.Element("Override")
     ET.SubElement(override, "Items").append(item)
-    write_xml(override, out / "Items/BiggerHeavyWrench.xml")
-    (out / SPRITE).parent.mkdir(parents=True, exist_ok=True)
-    shutil.copyfile(REPO / "assets/heavywrench_x2.png", out / SPRITE)
-    write_xml(package, out / "filelist.xml")
+    files = {
+        "filelist.xml": to_xml(package),
+        ITEM_FILE: to_xml(override),
+        SPRITE: ASSET.read_bytes(),
+    }
+    for name, data in files.items():
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        (out / name).write_bytes(data)
 
 
 def main() -> int:
@@ -128,7 +179,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         build(args.game, args.out)
-    except (BuildError, OSError, ValueError, KeyError, ET.ParseError) as err:
+    except (BuildError, OSError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     print(f"Wrote {args.out}")

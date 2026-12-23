@@ -11,11 +11,15 @@ from __future__ import annotations
 
 import argparse
 import copy
-import struct
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+ITEM_FILE = "Items/BiggerHeavyWrench.xml"
+SPRITE = "Sprite/heavywrench_x2.png"
+ASSET = Path(__file__).resolve().parent.parent / "assets/heavywrench_x2.png"
+# Vanilla value -> mod value. If a game update changes a vanilla value here, review
+# whether the mod's value still makes sense, then update the pair.
 EXPECTED = {
     "/sprite[0]@texture": (
         "Content/Items/Jobgear/TalentGear.png",
@@ -76,48 +80,74 @@ def flatten(element: ET.Element, path: str = "") -> dict[str, str]:
     return flat
 
 
-def find(root: ET.Element, identifier: str) -> ET.Element:
-    """Return the item definition directly under `root`."""
-    (item,) = [e for e in root if e.get("identifier") == identifier]
-    return item
+def parse_xml(path: Path) -> ET.Element:
+    """Return the file's root element, naming the file if it is not valid XML."""
+    try:
+        return ET.parse(path).getroot()
+    except ET.ParseError as err:
+        raise ValueError(f"{path}: {err}") from err
+
+
+def find(path: Path, identifier: str) -> ET.Element:
+    """Return the game file's one definition of an item."""
+    found = [e for e in parse_xml(path) if e.get("identifier") == identifier]
+    if len(found) != 1:
+        raise ValueError(f"{path}: found {len(found)} {identifier!r} items, not 1")
+    return found[0]
+
+
+def check_filelist(game: Path, out: Path) -> list[str]:
+    """Return the problems in the package's filelist."""
+    package = parse_xml(out / "filelist.xml")
+    vanilla = parse_xml(game / "Content/ContentPackages/Vanilla.xml")
+    problems = []
+    version = vanilla.get("gameversion")
+    if not version or package.get("gameversion") != version:
+        problems.append("built for another game version; rebuild")
+    entries = [(e.tag, e.get("file")) for e in package]
+    if entries != [("Item", f"%ModDir%/{ITEM_FILE}"), ("Other", f"%ModDir%/{SPRITE}")]:
+        problems.append(f"filelist entries are not the planned two: {entries}")
+    return problems
+
+
+def check_item(game: Path, out: Path) -> list[str]:
+    """Return the unplanned differences from the vanilla heavy wrench."""
+    items = game / "Content/Items"
+    wrench = find(items / "Tools/tools.xml", "wrench")
+    heavy = find(items / "Jobgear/Mechanic/mechanic_talent_items.xml", "heavywrench")
+    override = parse_xml(out / ITEM_FILE)
+    if override.tag != "Override" or [e.tag for e in override] != ["Items"]:
+        return ["item file is not <Override><Items>"]
+    if [(e.tag, e.get("identifier")) for e in override[0]] != [("Item", "heavywrench")]:
+        return ["item file must hold exactly one <Item>, the heavywrench"]
+    before = flatten(merge(wrench, heavy))
+    after = flatten(merge(wrench, override[0][0]))
+    problems = []
+    for key in sorted(before.keys() | after.keys() | EXPECTED.keys()):
+        change = (before.get(key), after.get(key))
+        planned = EXPECTED.get(key)
+        if change != planned and (planned or change[0] != change[1]):
+            problems.append(f"{key}: {change}, planned {planned}")
+    if after.get("/quality[0]/qualitystat[0]@stattype") != "RepairSpeed":
+        problems.append("the repair speed bonus is gone")
+    return problems
+
+
+def check_sprite(_game: Path, out: Path) -> list[str]:
+    """Return a problem if the packaged sprite is not the credited one."""
+    if (out / SPRITE).read_bytes() != ASSET.read_bytes():
+        return ["the sprite is not the one in assets/"]
+    return []
 
 
 def check(game: Path, out: Path) -> list[str]:
-    """Return the problems found."""
-    items = game / "Content/Items"
-    wrench = find(ET.parse(items / "Tools/tools.xml").getroot(), "wrench")
-    heavy_file = items / "Jobgear/Mechanic/mechanic_talent_items.xml"
-    heavy = find(ET.parse(heavy_file).getroot(), "heavywrench")
-    package = ET.parse(out / "filelist.xml").getroot()
-    vanilla = ET.parse(game / "Content/ContentPackages/Vanilla.xml").getroot()
+    """Return every problem found; one failed check does not hide the others."""
     problems = []
-    if package.get("gameversion") != vanilla.get("gameversion"):
-        problems.append("built for another game version; rebuild")
-    for entry in package:
-        path = out / entry.get("file", "").removeprefix("%ModDir%/")
-        if not path.is_file():
-            problems.append(f"filelist names a missing file: {path}")
-    override = ET.parse(out / "Items/BiggerHeavyWrench.xml").getroot()
-    if override.tag != "Override" or [e.tag for e in override] != ["Items"]:
-        return [*problems, "item file is not <Override><Items>"]
-    if len(override[0]) != 1:
-        problems.append("item file must hold exactly one item")
-    before = flatten(merge(wrench, heavy))
-    after = flatten(merge(wrench, find(override[0], "heavywrench")))
-    actual = {
-        key: (before.get(key), after.get(key))
-        for key in before.keys() | after.keys()
-        if before.get(key) != after.get(key)
-    }
-    for key in sorted(actual.keys() | EXPECTED.keys()):
-        if actual.get(key) != EXPECTED.get(key):
-            problems.append(f"{key}: {actual.get(key)}, planned {EXPECTED.get(key)}")
-    if after.get("/quality[0]/qualitystat[0]@stattype") != "RepairSpeed":
-        problems.append("the repair speed bonus is gone")
-    data = (out / "Sprite/heavywrench_x2.png").read_bytes()
-    width, height = struct.unpack(">II", data[16:24])
-    if width < 171 or height < 32:
-        problems.append("the sprite is smaller than its sourcerect")
+    for step in (check_filelist, check_item, check_sprite):
+        try:
+            problems += step(game, out)
+        except (OSError, ValueError) as err:
+            problems.append(str(err))
     return problems
 
 
@@ -127,10 +157,7 @@ def main() -> int:
     parser.add_argument("game", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    try:
-        problems = check(args.game, args.out)
-    except (OSError, ValueError, ET.ParseError, struct.error) as err:
-        problems = [f"{type(err).__name__}: {err}"]
+    problems = check(args.game, args.out)
     for problem in problems:
         print(f"FAIL {problem}")
     if not problems:
