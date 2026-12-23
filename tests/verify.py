@@ -127,8 +127,14 @@ def main() -> int:
     parser.add_argument("game", type=Path)
     parser.add_argument("--out", type=Path, required=True)
     args = parser.parse_args()
-    problems = check(args.game, args.out)
-    print("\n".join(problems) or f"OK: only the {len(EXPECTED)} planned differences")
+    try:
+        problems = check(args.game, args.out)
+    except (OSError, ValueError, ET.ParseError, struct.error) as err:
+        problems = [f"{type(err).__name__}: {err}"]
+    for problem in problems:
+        print(f"FAIL {problem}")
+    if not problems:
+        print(f"OK: only the {len(EXPECTED)} planned differences")
     return 1 if problems else 0
 
 

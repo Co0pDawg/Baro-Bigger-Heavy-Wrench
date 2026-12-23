@@ -128,7 +128,7 @@ def main() -> int:
     args = parser.parse_args()
     try:
         build(args.game, args.out)
-    except (BuildError, OSError, ET.ParseError) as err:
+    except (BuildError, OSError, ValueError, KeyError, ET.ParseError) as err:
         print(f"error: {err}", file=sys.stderr)
         return 1
     print(f"Wrote {args.out}")

@@ -114,24 +114,22 @@ Reviewed 2026-11-18.
 
 ## Barotrauma content XML
 
-Team rules for the generated content package (`ThalesCannonSmallTargets/`), from the team's Barotrauma mod playbook (overrides of vanilla items).
+Team rules for the generated content package, from the team's Barotrauma mod playbook (overrides of vanilla items).
 
 #### Generation
-- Never hand-edit or hand-copy XML under `ThalesCannonSmallTargets/`; change `tools/build.py` and regenerate it from the installed game.
-- Copy `thalescannon` from the installed Home & Harbor DLC and apply only the planned delta: the `slowturret` tag removed. Override nothing else.
-- Never commit the generated package or any other copy of DLC XML, textures or sounds; test fixtures are invented XML. The one exception is the Workshop preview render in `docs/workshop/previews/`, which shows the cannon's DLC sprites (credited in `CREDITS.md`, removed on request).
-- Rerun `tools/build.py` and `tests/verify.py` after every game or DLC update.
+- Never hand-edit or hand-copy the generated XML; change `tools/build.py` and regenerate it from the installed game.
+- Copy `heavywrench` from the installed game and apply only the planned changes: the sprite, reach, grip handles and quality stats. Override nothing else.
+- Never commit the generated package or any other copy of game XML, textures or sounds; test fixtures are invented XML. The original mod's sprite in `assets/` is the one piece of outside art (credited in `CREDITS.md`, removed on request).
+- Rerun `tools/build.py` and `tests/verify.py` after every game update.
 
 #### Paths and packages
-- In an item copied from a DLC, point `%ModDir%` at the DLC package (`%ModDir:Home & Harbor Expansion%`), because in this package it would resolve to this mod's folder.
-- Load DLC items only inside a `FileGroup` whose `Conditional` names the optional DLC dependency, so the package still loads without the DLC.
-- Keep vanilla's own asset paths unchanged.
+- Keep vanilla's own asset paths unchanged; only the sprite uses `%ModDir%`.
 
 #### Python tools in this repo
-- Run `tools/` and `tests/verify.py` with `python -I` from the repo root; the tests run with pytest, ruff and mypy as set in `pyproject.toml`.
+- Run `tools/build.py` and `tests/verify.py` with `python -I` from the repo root; the tests run with pytest, ruff and mypy as set in `pyproject.toml`.
 - Make each check script print one `FAIL <reason>` line per failure and exit non-zero on any failure.
 
 #### Review checklist
-- [ ] No file under `ThalesCannonSmallTargets/` was edited by hand, and no DLC content is committed except the Workshop preview render in `docs/workshop/previews/` (credited in `CREDITS.md`, removed on request).
-- [ ] `python -I tests/verify.py "<game dir>"` passes, and any new delta it allows is the planned one.
-- [ ] DLC items load only through the conditional `FileGroup`, with `%ModDir%` pointed at the DLC package.
+- [ ] No generated package or game content is committed, and the sprite in `assets/` is unchanged and credited.
+- [ ] `python -I tests/verify.py "<game dir>" --out "<package folder>"` passes, and any new difference it allows is a planned one.
+- [ ] The merged item keeps both quality stats: `RepairSpeed` and `StrikingPowerMultiplier`.

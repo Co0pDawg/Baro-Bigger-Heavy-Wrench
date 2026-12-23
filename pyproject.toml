@@ -1,0 +1,25 @@
+[project]
+name = "bigger-heavy-wrench"
+version = "1.0.0"
+description = "Generator and verifier for the Bigger Heavy Wrench - H&H Updated Barotrauma mod"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = ["pytest==9.2.0", "ruff==0.17.7", "mypy==2.4.1"]
+
+[tool.ruff]
+target-version = "py312"
+src = ["tools", "tests"]
+extend-exclude = ["build"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B"]
+
+[tool.mypy]
+strict = true
+mypy_path = ["tools", "tests"]
+
+[tool.pytest.ini_options]
+pythonpath = ["tools", "tests"]
+testpaths = ["tests"]
