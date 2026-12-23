@@ -11,13 +11,15 @@ from __future__ import annotations
 
 import argparse
 import copy
+import json
 import sys
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
 ITEM_FILE = "Items/BiggerHeavyWrench.xml"
 SPRITE = "Sprite/heavywrench_x2.png"
-ASSET = Path(__file__).resolve().parent.parent / "assets/heavywrench_x2.png"
+REPO = Path(__file__).resolve().parent.parent
+ASSET = REPO / "assets/heavywrench_x2.png"
 # Vanilla value -> mod value. If a game update changes a vanilla value here, review
 # whether the mod's value still makes sense, then update the pair.
 EXPECTED = {
@@ -104,6 +106,12 @@ def check_filelist(game: Path, out: Path) -> list[str]:
     version = vanilla.get("gameversion")
     if not version or package.get("gameversion") != version:
         problems.append("built for another game version; rebuild")
+    config = json.loads((REPO / "workshop.json").read_text(encoding="utf-8"))
+    if package.tag != "contentpackage" or package.get("corepackage") != "false":
+        problems.append("filelist is not a regular (non-core) content package")
+    for key in ("name", "modversion"):
+        if package.get(key) != config[key]:
+            problems.append(f"filelist {key} is not the one in workshop.json")
     entries = [(e.tag, e.get("file")) for e in package]
     if entries != [("Item", f"%ModDir%/{ITEM_FILE}"), ("Other", f"%ModDir%/{SPRITE}")]:
         problems.append(f"filelist entries are not the planned two: {entries}")

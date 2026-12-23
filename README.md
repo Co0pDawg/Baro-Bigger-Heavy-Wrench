@@ -29,8 +29,9 @@ The original was a copy of the item from game version 1.0.7. Rebuilding it on th
 
 ## Compatibility
 
-Don't enable it together with the original. It conflicts only with mods that replace the heavy wrench
-(`heavywrench`); the one higher in the mod list wins.
+Don't enable it together with the original. It conflicts with mods that replace the heavy wrench
+(`heavywrench`); the one higher in the mod list wins. If another mod changes the basic wrench's quality
+bonuses, the heavy wrench keeps the vanilla repair speed bonus instead of picking up that change.
 
 ## Not tested yet
 
@@ -48,7 +49,7 @@ python -I tests/verify.py "<Barotrauma>" --out "<Barotrauma>/LocalMods/Bigger He
 Raise `modversion` in `workshop.json`, not in the built package, then rebuild. After publishing, copy the new
 Workshop id into `workshop.json` too. The build stops if either would be lost.
 
-If the check fails after a game update, vanilla changed a value this mod replaces. Review it, then update
-`EXPECTED` in `tests/verify.py`.
+If the check still fails after a rebuild on an updated game, vanilla changed a value this mod replaces. Review
+it, then update `EXPECTED` in `tests/verify.py`.
 
 See [CREDITS.md](CREDITS.md) for credits and licensing.

@@ -92,6 +92,7 @@ def test_rebuild_over_own_package_works(game: Path, out: Path) -> None:
         ("tool,heavy", "tool", "@tags"),
         ("<InventoryIcon />", "", "/inventoryicon[0]"),
         ('range="130"', 'range="131"', "@range"),
+        ('range="130"', 'range="100"', "@range"),
         ('range="130"', 'range="*1.3"', "relative values"),
         ("<InventoryIcon />", "<Clear />", "<Clear> is not supported"),
         ("Override>", "Wrong>", "not <Override><Items>"),
@@ -117,6 +118,10 @@ def test_verify_catches_item_turned_into_a_container(game: Path, out: Path) -> N
     [
         ('gameversion="9.9"', 'gameversion="9.8"', "another game version"),
         ("<Item file", "<Other file", "planned two"),
+        ("contentpackage", "package", "non-core"),
+        ('corepackage="false"', 'corepackage="true"', "non-core"),
+        ("H&amp;H Updated", "Other", "filelist name"),
+        ("modversion=", "version=", "filelist modversion"),
         ("<contentpackage", "<<", "filelist.xml: "),
     ],
 )
@@ -126,6 +131,12 @@ def test_verify_catches_bad_filelist(
     edit(out / "filelist.xml", old, new)
     (problem,) = verify.check(game, out)
     assert message in problem
+
+
+def test_verify_needs_a_known_game_version(game: Path, out: Path) -> None:
+    edit(game / VANILLA, 'gameversion="9.9"', "")
+    edit(out / "filelist.xml", 'gameversion="9.9"', "")
+    assert verify.check(game, out) == ["built for another game version; rebuild"]
 
 
 def test_verify_catches_truncated_sprite(game: Path, out: Path) -> None:
@@ -253,6 +264,7 @@ def test_build_never_lowers_the_version(game: Path, out: Path, tmp_path: Path) -
         ({"steamworkshopid": "0"}, "Workshop id"),
         ({"modversion": "1.0"}, "look like 1.0.0"),
         ({"extra": ""}, "exactly the keys"),
+        ({"name": ""}, "with a name"),
     ],
 )
 def test_build_refuses_bad_config(

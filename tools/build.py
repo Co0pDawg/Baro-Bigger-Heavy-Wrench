@@ -136,8 +136,8 @@ def check_out(out: Path, config: dict[str, str]) -> None:
 def build(game: Path, out: Path, config_path: Path = WORKSHOP_CONFIG) -> None:
     """Write the content package to `out`.
 
-    Everything is read and checked before the first write. The filelist goes first,
-    so a build cut short by a disk error can simply be run again.
+    Everything is read and checked before the first write. If a disk error then cuts
+    the write short, delete the folder and build again.
     """
     config = load_config(config_path)
     check_out(out, config)
