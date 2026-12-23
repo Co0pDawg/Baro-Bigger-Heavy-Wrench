@@ -33,9 +33,10 @@ Don't enable it together with the original. It conflicts with mods that replace 
 (`heavywrench`); the one higher in the mod list wins. If another mod changes the basic wrench's quality
 bonuses, the heavy wrench keeps the vanilla repair speed bonus instead of picking up that change.
 
-## Not tested yet
+## Testing
 
-This version has passed file checks only. It has not been played in singleplayer or multiplayer yet.
+Played in game by the maintainer on game version 1.15.41.0, with no problems found. Multiplayer has not been
+tested, and the damage and repair bonuses come from the item's values, not from in-game measurements.
 
 ## Building
 
