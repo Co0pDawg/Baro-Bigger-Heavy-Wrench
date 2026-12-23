@@ -240,9 +240,8 @@ def write_config(path: Path, **changes: object) -> Path:
     return path
 
 
-def test_workshop_id_is_written_and_never_dropped(
-    game: Path, out: Path, tmp_path: Path
-) -> None:
+def test_workshop_id_is_written_and_never_dropped(game: Path, tmp_path: Path) -> None:
+    out = tmp_path / "mod"
     without = write_config(tmp_path / "without.json", steamworkshopid="")
     published = write_config(tmp_path / "published.json", steamworkshopid="123")
     build.build(game, out, published)
@@ -251,7 +250,22 @@ def test_workshop_id_is_written_and_never_dropped(
         build.build(game, out, without)
 
 
-def test_build_never_lowers_the_version(game: Path, out: Path, tmp_path: Path) -> None:
+def test_verify_catches_a_wrong_workshop_id(
+    game: Path, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    repo = tmp_path / "repo"
+    repo.mkdir()
+    published = write_config(repo / "workshop.json", steamworkshopid="123")
+    build.build(game, tmp_path / "mod", published)
+    monkeypatch.setattr(verify, "REPO", repo)
+    assert verify.check(game, tmp_path / "mod") == []
+    edit(tmp_path / "mod/filelist.xml", ' steamworkshopid="123"', "")
+    (problem,) = verify.check(game, tmp_path / "mod")
+    assert "steamworkshopid" in problem
+
+
+def test_build_never_lowers_the_version(game: Path, tmp_path: Path) -> None:
+    out = tmp_path / "mod"
     build.build(game, out, write_config(tmp_path / "new.json", modversion="1.10.0"))
     with pytest.raises(build.BuildError, match="newer modversion"):
         build.build(game, out, write_config(tmp_path / "old.json", modversion="1.9.0"))

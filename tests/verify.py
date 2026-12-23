@@ -112,6 +112,9 @@ def check_filelist(game: Path, out: Path) -> list[str]:
     for key in ("name", "modversion"):
         if package.get(key) != config[key]:
             problems.append(f"filelist {key} is not the one in workshop.json")
+    workshop_id = config["steamworkshopid"]
+    if workshop_id and package.get("steamworkshopid") != workshop_id:
+        problems.append("filelist steamworkshopid is not the one in workshop.json")
     entries = [(e.tag, e.get("file")) for e in package]
     if entries != [("Item", f"%ModDir%/{ITEM_FILE}"), ("Other", f"%ModDir%/{SPRITE}")]:
         problems.append(f"filelist entries are not the planned two: {entries}")
