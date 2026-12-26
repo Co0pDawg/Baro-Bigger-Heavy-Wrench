@@ -7,6 +7,9 @@ removed on request.
 
 A small XML mod for Barotrauma. No LuaCs needed.
 
+**Get it on the Steam Workshop:**
+[Bigger Heavy Wrench - H&H Updated](https://steamcommunity.com/sharedfiles/filedetails/?id=3863359554).
+
 ## What it does
 
 - **Bigger wrench:** the original mod's larger heavy wrench, held nearer its end so it reaches slightly further.
@@ -47,8 +50,8 @@ python -I tools/build.py "<Barotrauma>" --out "<Barotrauma>/LocalMods/Bigger Hea
 python -I tests/verify.py "<Barotrauma>" --out "<Barotrauma>/LocalMods/Bigger Heavy Wrench - H&H Updated"
 ```
 
-Raise `modversion` in `workshop.json`, not in the built package, then rebuild. After publishing, copy the new
-Workshop id into `workshop.json` too. The build stops if either would be lost.
+Raise `modversion` in `workshop.json`, not in the built package, then rebuild. The mod's
+Workshop id is in `workshop.json` too; keep it there. The build stops if either would be lost.
 
 If the check still fails after a rebuild on an updated game, vanilla changed a value this mod replaces. Review
 it, then update `EXPECTED` in `tests/verify.py`.
