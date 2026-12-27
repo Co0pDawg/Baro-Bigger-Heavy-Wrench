@@ -57,3 +57,5 @@ If the check still fails after a rebuild on an updated game, vanilla changed a v
 it, then update `EXPECTED` in `tests/verify.py`.
 
 See [CREDITS.md](CREDITS.md) for credits and licensing.
+
+<sub>🤖 Generated with [Claude Code](https://claude.com/claude-code), built with [Orc-istration](https://github.com/Co0pDawg/Orc-istration) 🧌 in [Orca ADE](https://github.com/stablyai/orca) 🐋</sub>
